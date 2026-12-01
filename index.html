@@ -1036,33 +1036,11 @@
   /* ============================================================================
    * CREATE / BREED / NPC DOG FACTORIES
    * ============================================================================ */
-  function createCustomDog({ name, sex, coat, trapBreak, topSpeed, bendHandling, stamina }) {
-    return {
-      id: uid(),
-      name: name.trim(),
-      sex,
-      coat,
-      ageMonths: 24,
-      grade: 5,
-      stats: { trapBreak, topSpeed, bendHandling, stamina },
-      // Hidden genetic preferences — NEVER displayed on profile or sales card!
-      hidden: {
-        preferredDistance: pick(DISTANCES).dist,
-        preferredGoing: pick(SAND_GOINGS)
-      },
-      fitness: 88,
-      fatigue: 0,
-      injuredDays: 0,
-      trainedDay: 0,
-      sire: 'Foundation Sire',
-      dam: 'Foundation Dam',
-      career: { starts: 0, wins: 0, seconds: 0, thirds: 0, earnings: 0 },
-      formHistory: [],
-      scoutNotes: '',
-      listedId: null
-    };
-  }
+  
+function createCustomDog({ name, sex, coat }) { // Natural random ability: most dogs are Grade 5-4 prospects, with rarer Grade 3-2 and rare Grade 1 stars const tierRoll = Math.random(); const minStat = tierRoll > 0.92 ? 74 : tierRoll > 0.72 ? 60 : tierRoll > 0.35? 46 : 36; const maxStat = tierRoll > 0.92 ? 93 : tierRoll > 0.72 ? 78 : tierRoll > 0.35 ? 64: 54; const randStat = () => Math.floor(minStat + Math.random() * (maxStat - minStat + 1));return { id: uid(), name: name.trim(), sex, coat, ageMonths: 24, grade: 5, stats: {trapBreak: randStat(), topSpeed: randStat(), bendHandling: randStat(), stamina: randStat() },// Hidden genetic preferences — NEVER displayed on profile or sales card! hidden: {preferredDistance: pick(DISTANCES).dist, preferredGoing: pick(SAND_GOINGS) }, fitness: 88,fatigue: 0, injuredDays: 0, trainedDay: 0, sire: 'Foundation Sire', dam: 'Foundation Dam',career: { starts: 0, wins: 0, seconds: 0, thirds: 0, earnings: 0 }, formHistory: [],scoutNotes: '',
+listedId: null }; }
 
+   
   function createNpcDog(grade) {
     const [minS, maxS] = GRADES[grade].statRange;
     const s = () => clamp(randInt(minS, maxS) + randInt(-3, 3), 25, 99);
