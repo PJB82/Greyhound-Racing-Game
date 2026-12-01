@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Emerald Downs — Greyhound Racing & Kennel Manager</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --accent: #10b981;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --trap-1: #ef4444; --trap-2: #3b82f6; --trap-3: #f8fafc; --trap-4: #0f172a;
+            --trap-5: #f97316; --trap-6: #334155; --trap-7: #eab308; --trap-8: #ec4899;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-dark); color: var(--text); overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+        
+        header { background: var(--panel-bg); padding: 12px 16px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; }
+        .brand span { color: var(--accent); }
+        .stats { display: flex; gap: 16px; font-size: 0.85rem; color: var(--text-muted); }
+        .stats b { color: var(--text); }
+
+        .tabs { display: flex; background: var(--panel-bg); border-bottom: 1px solid #334155; overflow-x: auto; scrollbar-width: none; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab { padding: 10px 16px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+        .tab:hover { color: var(--text); }
+
+        main { flex: 1; position: relative; overflow: hidden; }
+        .panel { display: none; padding: 20px; height: 100%; overflow-y: auto; }
+        .panel.active { display: block; }
+        .card { background: var(--panel-bg); border-radius: 8px; padding: 16px; margin-bottom: 12px; border: 1px solid #334155; }
+
+        /* Replay Modal / Container */
+        #replay-modal {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.98); z-index: 50; display: none;
+            flex-direction: column;
+        }
+        #replay-modal.active { display: flex; }
+        
+        .replay-header {
+            padding: 12px 16px; background: var(--panel-bg); border-bottom: 1px solid #334155;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .replay-header h3 { font-size: 1rem; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+        .close-btn { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; padding: 0 8px; }
+        .close-btn:hover { color: var(--text); }
+
+        #canvas-container { flex: 1; position: relative; width: 100%; background: #000; overflow: hidden; }
+        #canvas-container canvas { display: block; width: 100%; height: 100%; }
+
+        .replay-controls {
+            padding: 12px 16px; background: var(--panel-bg); border-top: 1px solid #334155;
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+        }
+        .replay-info {
+            width: 100%; text-align: center; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px;
+            display: flex; justify-content: center; gap: 16px;
+        }
+        .replay-info b { color: var(--text); }
+
+        .btn {
+            background: #334155; border: none; color: var(--text); padding: 8px 12px;
+            border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; display: flex; align-items: center; gap: 6px;
+        }
+        .btn:hover { background: #475569; }
+        .btn.active { background: var(--accent); color: #fff; }
+
+        .cam-switcher {
+            position: absolute; bottom: 80px; right: 16px; z-index: 60;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .cam-btn {
+            background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px);
+            border: 1px solid #334155; color: var(--text); padding: 8px 12px;
+            border-radius: 6px; font-size: 0.8rem; cursor: pointer; text-align: left;
+            transition: all 0.2s;
+        }
+        .cam-btn:hover, .cam-btn.active { background: var(--accent); border-color: var(--accent); }
+
+        #photo-finish-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 70; background: rgba(0,0,0,0.7); display: none;
+            justify-content: center; align-items: center; flex-direction: column; pointer-events: none;
+        }
+        #photo-finish-overlay.active { display: flex; animation: flash 0.5s ease-out; }
+        .pf-text { font-size: 3rem; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: 4px; text-shadow: 0 0 20px rgba(255,255,255,0.5); }
+        .pf-sub { font-size: 1rem; color: var(--accent); margin-top: 8px; font-weight: 600; }
+        @keyframes flash { 0% { background: rgba(255,255,255,0.8); } 100% { background: rgba(0,0,0,0.7); } }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">🐾 <span>Emerald Downs</span></div>
+        <div class="stats">
+            <div>Emerald Vale Kennels</div>
+            <div>Funds: <b>$5,000</b></div>
+            <div>Kennel: <b>0</b></div>
+            <div>Dogs: <b>0</b></div>
+        </div>
+        <button class="btn" onclick="location.reload()">↺ Reset</button>
+    </header>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('kennel')">🏠 Kennel</div>
+        <div class="tab" onclick="switchTab('trials')">⏱ Trials Track</div>
+        <div class="tab" onclick="switchTab('racecard')">🏁 Race Card</div>
+        <div class="tab" onclick="switchTab('training')">🏋️ Training</div>
+        <div class="tab" onclick="switchTab('breeding')">🧬 Breeding</div>
+        <div class="tab" onclick="switchTab('sales')">🏷 Sales Ring</div>
+        <div class="tab" onclick="switchTab('distance')">📏 Distance Expert</div>
+    </div>
+
+    <main>
+        <div id="panel-kennel" class="panel active">
+            <div class="card">
+                <h3>🏠 Kennel Management</h3>
+                <p>Welcome to Emerald Vale Kennels.</p>
+                <button class="btn" style="margin-top:10px;" onclick="openReplay()">✨ Create Dog & Start Trial</button>
+            </div>
+        </div>
+        <div id="panel-trials" class="panel"><div class="card"><h3>⏱ Trials Track</h3><button class="btn" style="margin-top:10px;" onclick="openReplay()">Run Trial</button></div></div>
+        <div id="panel-racecard" class="panel"><div class="card"><h3>🏁 Grade 1–5 Race Card</h3><button class="btn" style="margin-top:10px;" onclick="openReplay()">Start Race</button></div></div>
+        <div id="panel-training" class="panel"><div class="card"><h3>🏋️ Training</h3><p>Manage fitness and form.</p></div></div>
+        <div id="panel-breeding" class="panel"><div class="card"><h3>🧬 Breeding</h3><p>Plan matings for the next generation.</p></div></div>
+        <div id="panel-sales" class="panel"><div class="card"><h3>🏷 Sales Ring</h3><p>Buy and sell greyhounds.</p></div></div>
+        <div id="panel-distance" class="panel"><div class="card"><h3>📏 Distance Expert</h3><p>Analyze performance by track distance.</p></div></div>
+    </main>
+
+    <!-- Replay Modal -->
+    <div id="replay-modal">
+        <div class="replay-header">
+            <h3>🎥 Official Race Replay</h3>
+            <button class="close-btn" onclick="closeReplay()">✕</button>
+        </div>
+        <div id="canvas-container"></div>
+        
+        <div class="cam-switcher" id="cam-switcher">
+            <button class="cam-btn active" onclick="setCamera('tv')">📺 TV Tower Cam</button>
+            <button class="cam-btn" onclick="setCamera('chase')">🚁 Chase Cam</button>
+            <button class="cam-btn" onclick="setCamera('finish')">🏁 Finish Wire Cam</button>
+        </div>
+
+        <div id="photo-finish-overlay">
+            <div class="pf-text">PHOTO FINISH</div>
+            <div class="pf-sub">Analyzing...</div>
+        </div>
+
+        <div class="replay-controls">
+            <div class="replay-info">
+                <span>500m • <b id="surface-text">Good Sand</b></span>
+                <span id="time-text">00.00s • 0m / 500m</span>
+                <span>Lap 1 / 1</span>
+            </div>
+            <button class="btn" id="btn-pause" onclick="togglePause()">⏸ Pause</button>
+            <button class="btn" onclick="restartRace()">⏮ Restart</button>
+            <button class="btn" onclick="skipToStart()">⏭ Skip to Start</button>
+            <button class="btn" id="btn-speed" onclick="toggleSpeed()">⚡ 1x Speed</button>
+            <button class="btn" id="btn-voice" onclick="toggleVoice()">🔊 Voice ON</button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STATE & CONFIGURATION
+        // ==========================================
+        let scene, camera, renderer, animationId;
+        let trackCurve, dogs = [], boxLids = [], dustSystem;
+        let raceState = 'IDLE'; // IDLE, WALK_UP, BOXING, READY, RACING, FINISHED, PHOTO_FINISH
+        let raceTime = 0, walkUpTime = 0, readyTime = 0;
+        let isPaused = false, speedMultiplier = 1, voiceEnabled = true;
+        let currentCameraMode = 'tv';
+        let targetCamPos, targetCamLook, currentCamPos, currentCamLook;
+        let clock = new THREE.Clock();
+        let photoFinishTriggered = false;
+
+        const trapColors = ['#ef4444', '#3b82f6', '#f8fafc', '#1e293b', '#f97316', '#475569', '#eab308', '#ec4899'];
+        const dogNames = ['Blazing Bolt', 'Midnight Runner', 'Swift Arrow', 'Golden Flash', 'Thunder Paw', 'Silver Streak', 'Rapid Fire', 'Pink Panther'];
+
+        // ==========================================
+        // 2. THREE.JS LIFECYCLE
+        // ==========================================
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            container.innerHTML = ''; // Clear previous canvas
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0f172a);
+            scene.fog = new THREE.FogExp2(0x0f172a, 0.015);
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Lighting (Night/Twilight Stadium)
+            const ambientLight = new THREE.AmbientLight(0x404060, 0.6);
+            scene.add(ambientLight);
+
+            const floodLight1 = new THREE.DirectionalLight(0xfff0dd, 1.2);
+            floodLight1.position.set(50, 80, 50);
+            floodLight1.castShadow = true;
+            floodLight1.shadow.mapSize.width = 2048;
+            floodLight1.shadow.mapSize.height = 2048;
+            scene.add(floodLight1);
+
+            const floodLight2 = new THREE.DirectionalLight(0xddeeff, 0.8);
+            floodLight2.position.set(-50, 60, -30);
+            floodLight2.castShadow = true;
+            scene.add(floodLight2);
+
+            createTrack();
+            createBoxes();
+            createLightTower();
+            createHare();
+            createDogs();
+            createDust();
+
+            targetCamPos = new THREE.Vector3(0, 50, 80);
+            targetCamLook = new THREE.Vector3(0, 0, 0);
+            currentCamPos = targetCamPos.clone();
+            currentCamLook = targetCamLook.clone();
+
+            clock.start();
+            animate();
+            
+            setTimeout(startRaceSequence, 500);
+        }
+
+        function disposeThreeJS() {
+            if (animationId) cancelAnimationFrame(animationId);
+            window.speechSynthesis.cancel();
+            
+            if (renderer) {
+                renderer.dispose();
+                const container = document.getElementById('canvas-container');
+                if (container) {
+                    while (container.firstChild) {
+                        container.removeChild(container.firstChild);
+                    }
+                }
+            }
+            
+            if (scene) {
+                scene.traverse((object) => {
+                    if (object.geometry) object.geometry.dispose();
+                    if (object.material) {
+                        if (Array.isArray(object.material)) {
+                            object.material.forEach(m => m.dispose());
+                        } else {
+                            object.material.dispose();
+                        }
+                    }
+                });
+            }
+            
+            scene = null;
+            camera = null;
+            renderer = null;
+            dogs = [];
+            boxLids = [];
+            raceState = 'IDLE';
+            photoFinishTriggered = false;
+        }
+
+        // ==========================================
+        // 3. PROCEDURAL ASSET GENERATION
+        // ==========================================
+        function createTrack() {
+            const trackWidth = 40;
+            const trackLength = 100;
+            const curvePoints = [];
+            const segments = 64;
+            for (let i = 0; i <= segments; i++) {
+                const t = (i / segments) * Math.PI * 2;
+                let x, z;
+                if (t < Math.PI) {
+                    const angle = Math.max(0, Math.min(Math.PI, t));
+                    x = (trackLength / 2) * Math.cos(angle) + (trackLength / 2);
+                    z = (trackWidth / 2) * Math.sin(angle);
+                } else {
+                    const angle = Math.max(0, Math.min(Math.PI, t - Math.PI));
+                    x = -(trackLength / 2) * Math.cos(angle) - (trackLength / 2);
+                    z = -(trackWidth / 2) * Math.sin(angle);
+                }
+                curvePoints.push(new THREE.Vector3(x, 0, z));
+            }
+            trackCurve = new THREE.CatmullRomCurve3(curvePoints, true);
+
+            const trackGeo = new THREE.TubeGeometry(trackCurve, 128, 12, 8, true);
+            const sandColors = { 'Fast Sand': 0xd4b483, 'Good Sand': 0xc29b6f, 'Heavy Sand': 0x8b6f47 };
+            const trackMat = new THREE.MeshStandardMaterial({ color: sandColors['Good Sand'], roughness: 0.9, flatShading: true });
+            const trackMesh = new THREE.Mesh(trackGeo, trackMat);
+            trackMesh.scale.set(1, 0.1, 1);
+            trackMesh.position.y = -0.5;
+            trackMesh.receiveShadow = true;
+            scene.add(trackMesh);
+
+            const infieldGeo = new THREE.CircleGeometry(trackWidth / 2 + 5, 32);
+            infieldGeo.scale(1, trackLength / trackWidth, 1);
+            const infieldMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.8 });
+            const infield = new THREE.Mesh(infieldGeo, infieldMat);
+            infield.rotation.x = -Math.PI / 2;
+            infield.position.y = -0.6;
+            infield.receiveShadow = true;
+            scene.add(infield);
+
+            function createRail(radiusScale, yOffset) {
+                const railCurve = new THREE.CatmullRomCurve3(curvePoints.map(p => new THREE.Vector3(p.x * radiusScale, yOffset, p.z * radiusScale)), true);
+                const railGeo = new THREE.TubeGeometry(railCurve, 128, 0.3, 8, true);
+                const railMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+                const rail = new THREE.Mesh(railGeo, railMat);
+                rail.castShadow = true;
+                scene.add(rail);
+            }
+            createRail(0.7, 0);
+            createRail(1.3, 0);
+        }
+
+        function createBoxes() {
+            const boxesGroup = new THREE.Group();
+            for (let i = 0; i < 8; i++) {
+                const box = new THREE.Group();
+                const bodyGeo = new THREE.BoxGeometry(1.2, 1.5, 2);
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0x64748b });
+                const body = new THREE.Mesh(bodyGeo, bodyMat);
+                body.position.y = 0.75;
+                body.castShadow = true;
+                box.add(body);
+                
+                const frontGeo = new THREE.PlaneGeometry(1.2, 1.5);
+                const frontMat = new THREE.MeshStandardMaterial({ color: trapColors[i] });
+                const front = new THREE.Mesh(frontGeo, frontMat);
+                front.position.set(0, 0.75, 1.01);
+                box.add(front);
+
+                const lidGeo = new THREE.BoxGeometry(1.2, 0.1, 2);
+                const lidMat = new THREE.MeshStandardMaterial({ color: 0x475569 });
+                const lid = new THREE.Mesh(lidGeo, lidMat);
+                const pivot = new THREE.Group();
+                pivot.position.set(0, 1.5, -1);
+                lid.position.set(0, 0, 1);
+                pivot.add(lid);
+                box.add(pivot);
+                boxLids.push(pivot);
+
+                const startX = (100 / 2) - 10;
+                const startZ = -15 + (i * 4.5);
+                box.position.set(startX, 0, startZ);
+                box.rotation.y = Math.PI / 2;
+                boxesGroup.add(box);
+            }
+            scene.add(boxesGroup);
+        }
+
+        function createLightTower() {
+            const towerGroup = new THREE.Group();
+            const poleGeo = new THREE.CylinderGeometry(0.2, 0.3, 6, 8);
+            const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+            const pole = new THREE.Mesh(poleGeo, poleMat);
+            pole.position.y = 3;
+            towerGroup.add(pole);
+
+            const lightBoard = new THREE.Group();
+            lightBoard.position.y = 5.5;
+            const boardGeo = new THREE.BoxGeometry(1, 2.5, 0.5);
+            const boardMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+            const board = new THREE.Mesh(boardGeo, boardMat);
+            lightBoard.add(board);
+
+            window.redLight = new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0x000000 }));
+            window.redLight.position.set(0, 0.8, 0.3);
+            window.amberLight = new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshStandardMaterial({ color: 0x332200, emissive: 0x000000 }));
+            window.amberLight.position.set(0, 0, 0.3);
+            window.greenLight = new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshStandardMaterial({ color: 0x003300, emissive: 0x000000 }));
+            window.greenLight.position.set(0, -0.8, 0.3);
+            
+            lightBoard.add(window.redLight, window.amberLight, window.greenLight);
+            towerGroup.add(lightBoard);
+            towerGroup.position.set((100 / 2) - 12, 0, -20);
+            scene.add(towerGroup);
+        }
+
+        function createHare() {
+            window.hareGroup = new THREE.Group();
+            const hareBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 1), new THREE.MeshStandardMaterial({ color: 0x8b4513 }));
+            hareBody.position.y = 0.5;
+            const harePole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2), new THREE.MeshStandardMaterial({ color: 0x666 }));
+            harePole.position.y = 1;
+            window.hareGroup.add(hareBody, harePole);
+            scene.add(window.hareGroup);
+        }
+
+        function createDogs() {
+            for (let i = 1; i <= 8; i++) {
+                const dogGroup = new THREE.Group();
+                const color = trapColors[i - 1];
+                const coatMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 });
+                const jacketMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.5 });
+                const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+                const torso = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 1.2), coatMat);
+                torso.position.y = 0.6;
+                dogGroup.add(torso);
+
+                const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.8), jacketMat);
+                jacket.position.set(0, 0.7, 0.1);
+                dogGroup.add(jacket);
+
+                const headGroup = new THREE.Group();
+                headGroup.position.set(0, 0.9, 0.7);
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, 0.5), coatMat);
+                const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 0.4), whiteMat);
+                muzzle.position.set(0, -0.1, 0.4);
+                head.add(muzzle);
+                
+                const earL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 4), coatMat);
+                earL.position.set(0.15, 0.2, -0.1);
+                earL.rotation.z = -0.5; earL.rotation.x = -0.5;
+                const earR = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 4), coatMat);
+                earR.position.set(-0.15, 0.2, -0.1);
+                earR.rotation.z = 0.5; earR.rotation.x = -0.5;
+                head.add(earL, earR);
+                headGroup.add(head);
+                dogGroup.add(headGroup);
+
+                const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.02, 0.8), coatMat);
+                tail.position.set(0, 0.7, -0.7);
+                tail.rotation.x = -0.5;
+                dogGroup.add(tail);
+
+                const legs = {};
+                const legPositions = [
+                    { name: 'FL', x: 0.2, z: 0.4 }, { name: 'FR', x: -0.2, z: 0.4 },
+                    { name: 'BL', x: 0.2, z: -0.4 }, { name: 'BR', x: -0.2, z: -0.4 }
+                ];
+
+                legPositions.forEach(lp => {
+                    const legGroup = new THREE.Group();
+                    legGroup.position.set(lp.x, 0.8, lp.z);
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.5), coatMat);
+                    upper.position.y = -0.25;
+                    legGroup.add(upper);
+                    const lowerGroup = new THREE.Group();
+                    lowerGroup.position.y = -0.5;
+                    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.5), whiteMat);
+                    lower.position.y = -0.25;
+                    lowerGroup.add(lower);
+                    legGroup.add(lowerGroup);
+                    dogGroup.add(legGroup);
+                    legs[lp.name] = { group: legGroup, lower: lowerGroup };
+                });
+
+                scene.add(dogGroup);
+                dogs.push({ mesh: dogGroup, head: headGroup, tail, legs, trap: i, name: dogNames[i - 1], progress: 0, speed: 0, finished: false });
+            }
+        }
+
+        function createDust() {
+            const dustCount = 200;
+            const dustGeo = new THREE.BufferGeometry();
+            const dustPos = new Float32Array(dustCount * 3);
+            window.dustLife = new Float32Array(dustCount);
+            for(let i=0; i<dustCount; i++) { dustPos[i*3+1] = -100; window.dustLife[i] = 0; }
+            dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+            const dustMat = new THREE.PointsMaterial({ color: 0xc29b6f, size: 0.3, transparent: true, opacity: 0.6, depthWrite: false });
+            dustSystem = new THREE.Points(dustGeo, dustMat);
+            scene.add(dustSystem);
+        }
+
+        function emitDust(x, y, z) {
+            for(let i=0; i<200; i++) {
+                if(window.dustLife[i] <= 0) {
+                    const positions = dustSystem.geometry.attributes.position.array;
+                    positions[i*3] = x + (Math.random() - 0.5) * 0.5;
+                    positions[i*3+1] = y + Math.random() * 0.2;
+                    positions[i*3+2] = z + (Math.random() - 0.5) * 0.5;
+                    window.dustLife[i] = 1.0;
+                    break;
+                }
+            }
+            dustSystem.geometry.attributes.position.needsUpdate = true;
+        }
+
+        function updateDust(dt) {
+            const positions = dustSystem.geometry.attributes.position.array;
+            for(let i=0; i<200; i++) {
+                if(window.dustLife[i] > 0) {
+                    window.dustLife[i] -= dt * 2.0;
+                    positions[i*3+1] += dt * 0.5;
+                    positions[i*3] += (Math.random() - 0.5) * dt;
+                    if(window.dustLife[i] <= 0) positions[i*3+1] = -100;
+                }
+            }
+            dustSystem.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // ==========================================
+        // 4. ANIMATION & RACE LOGIC
+        // ==========================================
+        function getPointOnTrack(progress) {
+            const t = progress % 1;
+            const pos = trackCurve.getPointAt(t);
+            const tangent = trackCurve.getTangentAt(t);
+            return { pos, tangent };
+        }
+
+        function updateGreyhoundAnimation(dog, dt, time) {
+            const gallopSpeed = 15;
+            const t = time * gallopSpeed + dog.trap;
+            dog.mesh.children[0].rotation.x = Math.sin(t) * 0.1;
+            dog.head.position.y = 0.9 + Math.sin(t + 1) * 0.05;
+            dog.tail.rotation.z = Math.sin(t * 2) * 0.3;
+
+            const fl = dog.legs.FL, fr = dog.legs.FR, bl = dog.legs.BL, br = dog.legs.BR;
+            const flAngle = Math.sin(t) * 0.8, frAngle = Math.sin(t + Math.PI) * 0.8;
+            const blAngle = Math.sin(t + Math.PI) * 0.8, brAngle = Math.sin(t) * 0.8;
+
+            fl.group.rotation.x = flAngle; fl.lower.rotation.x = Math.max(0, -flAngle) * 1.5;
+            fr.group.rotation.x = frAngle; fr.lower.rotation.x = Math.max(0, -frAngle) * 1.5;
+            bl.group.rotation.x = blAngle; bl.lower.rotation.x = Math.max(0, -blAngle) * 1.5;
+            br.group.rotation.x = brAngle; br.lower.rotation.x = Math.max(0, -brAngle) * 1.5;
+            dog.mesh.rotation.z = Math.sin(time * 5) * 0.1;
+        }
+
+        function speak(text) {
+            if (!voiceEnabled) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            const voices = window.speechSynthesis.getVoices();
+            utter.voice = voices.find(v => v.name.includes('Male') || v.name.includes('David') || v.name.includes('Google US English') || v.name.includes('Daniel')) || voices[0];
+            utter.rate = 1.1;
+            utter.pitch = 0.9;
+            window.speechSynthesis.speak(utter);
+        }
+
+        function startRaceSequence() {
+            raceState = 'WALK_UP';
+            walkUpTime = 0;
+            speak("Welcome to Emerald Downs. The greyhounds are making their way to the starting boxes.");
+            
+            setTimeout(() => {
+                if(raceState !== 'WALK_UP') return;
+                raceState = 'BOXING';
+                speak("The dogs are being loaded into the traps.");
+                
+                setTimeout(() => {
+                    if(raceState !== 'BOXING') return;
+                    raceState = 'READY';
+                    readyTime = 0;
+                    window.redLight.material.emissive.setHex(0xff0000);
+                    speak("They're in the boxes. Quiet now...");
+                    
+                    setTimeout(() => {
+                        if(raceState !== 'READY') return;
+                        window.amberLight.material.emissive.setHex(0xffaa00);
+                        speak("Set...");
+                        
+                        setTimeout(() => {
+                            if(raceState !== 'READY') return;
+                            window.greenLight.material.emissive.setHex(0x00ff00);
+                            window.redLight.material.emissive.setHex(0x000000);
+                            window.amberLight.material.emissive.setHex(0x000000);
+                            
+                            boxLids.forEach(lid => {
+                                let t = 0;
+                                const openAnim = () => {
+                                    t += 0.15;
+                                    if(t <= 1) {
+                                        lid.rotation.x = (-Math.PI / 2) * t;
+                                        requestAnimationFrame(openAnim);
+                                    }
+                                };
+                                openAnim();
+                            });
+                            
+                            raceState = 'RACING';
+                            raceTime = 0;
+                            speak("And they're away!");
+                            dogs.forEach(dog => { dog.speed = 0.8 + Math.random() * 0.4; });
+                        }, 1500);
+                    }, 2000);
+                }, 3000);
+            }, 4000); // Longer trainer walk-up
+        }
+
+        function updateRace(dt) {
+            if (isPaused) return;
+            const effectiveDt = dt * speedMultiplier;
+
+            if (raceState === 'WALK_UP') {
+                walkUpTime += effectiveDt;
+                dogs.forEach((dog, i) => {
+                    const targetProgress = 0.95 - (i * 0.005);
+                    const currentProgress = 0.5 + (targetProgress - 0.5) * Math.min(1, walkUpTime / 4.0);
+                    const pt = getPointOnTrack(currentProgress);
+                    dog.mesh.position.copy(pt.pos);
+                    dog.mesh.position.y = 0;
+                    dog.mesh.lookAt(pt.pos.clone().add(pt.tangent));
+                    updateGreyhoundAnimation(dog, effectiveDt, walkUpTime);
+                });
+            } else if (raceState === 'BOXING') {
+                dogs.forEach((dog, i) => {
+                    const startX = (100 / 2) - 10;
+                    const startZ = -15 + (i * 4.5);
+                    dog.mesh.position.set(startX, 0, startZ + 1.5);
+                    dog.mesh.rotation.y = Math.PI / 2;
+                    updateGreyhoundAnimation(dog, effectiveDt, clock.getElapsedTime());
+                });
+            } else if (raceState === 'READY') {
+                readyTime += effectiveDt;
+                dogs.forEach(dog => updateGreyhoundAnimation(dog, effectiveDt, clock.getElapsedTime()));
+            } else if (raceState === 'RACING' || raceState === 'FINISHED' || raceState === 'PHOTO_FINISH') {
+                if (raceState === 'RACING' || raceState === 'PHOTO_FINISH') raceTime += effectiveDt;
+                
+                let allFinished = true;
+                dogs.forEach(dog => {
+                    if (!dog.finished) {
+                        allFinished = false;
+                        const moveAmt = (dog.speed * effectiveDt) / (500 / 10);
+                        dog.progress += moveAmt;
+                        
+                        if (dog.progress >= 1.0) {
+                            dog.progress = 1.0;
+                            dog.finished = true;
+                            if (!photoFinishTriggered) {
+                                photoFinishTriggered = true;
+                                raceState = 'PHOTO_FINISH';
+                                document.getElementById('photo-finish-overlay').classList.add('active');
+                                speak("Photo finish!");
+                                setTimeout(() => {
+                                    document.getElementById('photo-finish-overlay').classList.remove('active');
+                                    raceState = 'FINISHED';
+                                }, 3000);
+                            }
+                        }
+                        
+                        const pt = getPointOnTrack(dog.progress);
+                        dog.mesh.position.copy(pt.pos);
+                        dog.mesh.position.y = 0;
+                        dog.mesh.lookAt(pt.pos.clone().add(pt.tangent));
+                        
+                        if (raceState === 'RACING' && Math.random() > 0.5) {
+                            emitDust(pt.pos.x, 0.2, pt.pos.z);
+                        }
+                    }
+                    updateGreyhoundAnimation(dog, effectiveDt, raceTime);
+                });
+
+                const leaderProgress = Math.max(...dogs.map(d => d.progress));
+                const hareProg = Math.min(1.0, leaderProgress + 0.05);
+                const harePt = getPointOnTrack(hareProg);
+                window.hareGroup.position.copy(harePt.pos);
+                window.hareGroup.position.y = 0;
+                window.hareGroup.lookAt(harePt.pos.clone().add(harePt.tangent));
+
+                document.getElementById('time-text').textContent = raceTime.toFixed(2) + 's • ' + Math.floor(leaderProgress * 500) + 'm / 500m';
+            }
+            updateDust(effectiveDt);
+        }
+
+        function updateCamera(dt) {
+            const lerpSpeed = 2.0 * dt;
+            if (currentCameraMode === 'tv') {
+                targetCamPos.set(0, 50, 80);
+                targetCamLook.set(0, 0, 0);
+            } else if (currentCameraMode === 'finish') {
+                targetCamPos.set((100/2) - 5, 3, 0);
+                targetCamLook.set((100/2) - 10, 0, 0);
+            } else if (currentCameraMode === 'chase') {
+                const leader = dogs.reduce((prev, current) => (prev.progress > current.progress) ? prev : current);
+                const pt = getPointOnTrack(leader.progress);
+                const behind = pt.pos.clone().sub(pt.tangent.multiplyScalar(10));
+                targetCamPos.set(behind.x, 8, behind.z);
+                targetCamLook.copy(pt.pos);
+            }
+            currentCamPos.lerp(targetCamPos, lerpSpeed);
+            currentCamLook.lerp(targetCamLook, lerpSpeed);
+            camera.position.copy(currentCamPos);
+            camera.lookAt(currentCamLook);
+        }
+
+        function animate() {
+            animationId = requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.1);
+            updateRace(dt);
+            updateCamera(dt);
+            if (renderer && scene && camera) renderer.render(scene, camera);
+        }
+
+        // ==========================================
+        // 5. UI & CONTROLS
+        // ==========================================
+        function openReplay() {
+            document.getElementById('replay-modal').classList.add('active');
+            setTimeout(initThreeJS, 100);
+        }
+
+        function closeReplay() {
+            document.getElementById('replay-modal').classList.remove('active');
+            disposeThreeJS();
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.getElementById(`panel-${tabId}`).classList.add('active');
+        }
+
+        function setCamera(mode) {
+            currentCameraMode = mode;
+            document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function togglePause() {
+            isPaused = !isPaused;
+            document.getElementById('btn-pause').innerHTML = isPaused ? '▶ Play' : '⏸ Pause';
+        }
+
+        function restartRace() {
+            raceState = 'IDLE';
+            photoFinishTriggered = false;
+            dogs.forEach(d => { d.progress = 0; d.finished = false; });
+            boxLids.forEach(lid => lid.rotation.x = 0);
+            window.redLight.material.emissive.setHex(0x000000);
+            window.amberLight.material.emissive.setHex(0x000000);
+            window.greenLight.material.emissive.setHex(0x000000);
+            document.getElementById('photo-finish-overlay').classList.remove('active');
+            startRaceSequence();
+        }
+
+        function skipToStart() {
+            raceState = 'READY';
+            readyTime = 0;
+            dogs.forEach((dog, i) => {
+                const startX = (100 / 2) - 10;
+                const startZ = -15 + (i * 4.5);
+                dog.mesh.position.set(startX, 0, startZ + 1.5);
+                dog.mesh.rotation.y = Math.PI / 2;
+            });
+            window.redLight.material.emissive.setHex(0xff0000);
+            speak("Quiet now...");
+            setTimeout(() => {
+                window.amberLight.material.emissive.setHex(0xffaa00);
+                speak("Set...");
+                setTimeout(() => {
+                    window.greenLight.material.emissive.setHex(0x00ff00);
+                    window.redLight.material.emissive.setHex(0x000000);
+                    window.amberLight.material.emissive.setHex(0x000000);
+                    boxLids.forEach(lid => lid.rotation.x = -Math.PI / 2);
+                    raceState = 'RACING';
+                    raceTime = 0;
+                    speak("And they're away!");
+                    dogs.forEach(dog => { dog.speed = 0.8 + Math.random() * 0.4; });
+                }, 1500);
+            }, 2000);
+        }
+
+        function toggleSpeed() {
+            if (speedMultiplier === 1) { speedMultiplier = 2; document.getElementById('btn-speed').innerHTML = '⚡ 2x Speed'; }
+            else if (speedMultiplier === 2) { speedMultiplier = 0.5; document.getElementById('btn-speed').innerHTML = '⚡ 0.5x Speed'; }
+            else { speedMultiplier = 1; document.getElementById('btn-speed').innerHTML = '⚡ 1x Speed'; }
+        }
+
+        function toggleVoice() {
+            voiceEnabled = !voiceEnabled;
+            document.getElementById('btn-voice').innerHTML = voiceEnabled ? '🔊 Voice ON' : '🔇 Voice OFF';
+            if (!voiceEnabled) window.speechSynthesis.cancel();
+        }
+
+        window.addEventListener('resize', () => {
+            if (!camera || !renderer) return;
+            const container = document.getElementById('canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // Preload voices
+        if (window.speechSynthesis) {
+            window.speechSynthesis.getVoices();
+        }
+    </script>
+</body>
+</html>
