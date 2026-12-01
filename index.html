@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Emerald Downs — Greyhound Racing & Kennel Manager</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --panel-bg: #1e293b;
+            --accent: #10b981;
+            --accent-hover: #059669;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --trap-1: #ef4444; --trap-2: #3b82f6; --trap-3: #f8fafc; --trap-4: #0f172a;
+            --trap-5: #f97316; --trap-6: #334155; --trap-7: #eab308; --trap-8: #ec4899;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg-dark); color: var(--text); overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
+        
+        /* UI Layout */
+        #app { display: flex; flex-direction: column; height: 100%; }
+        header { background: var(--panel-bg); padding: 12px 16px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; z-index: 10; }
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; }
+        .brand span { color: var(--accent); }
+        .stats { display: flex; gap: 16px; font-size: 0.85rem; color: var(--text-muted); }
+        .stats b { color: var(--text); }
+
+        /* Tabs */
+        .tabs { display: flex; background: var(--panel-bg); border-bottom: 1px solid #334155; overflow-x: auto; scrollbar-width: none; }
+        .tabs::-webkit-scrollbar { display: none; }
+        .tab { padding: 10px 16px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; transition: all 0.2s; }
+        .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+        .tab:hover { color: var(--text); }
+
+        /* Main Content */
+        main { flex: 1; position: relative; overflow: hidden; }
+        #canvas-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; z-index: 1; }
+        
+        /* Replay Overlay UI */
+        .replay-ui { position: absolute; top: 16px; left: 16px; z-index: 20; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); padding: 12px; border-radius: 8px; border: 1px solid #334155; min-width: 220px; }
+        .replay-ui h3 { font-size: 0.9rem; margin-bottom: 8px; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+        .replay-info { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px; line-height: 1.5; }
+        .replay-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+        .btn { background: #334155; border: none; color: var(--text); padding: 6px 10px; border-radius: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: background 0.2s; display: flex; align-items: center; gap: 4px; }
+        .btn:hover { background: #475569; }
+        .btn.active { background: var(--accent); color: #fff; }
+        .btn-icon { font-size: 1rem; }
+
+        /* Camera Switcher */
+        .cam-switcher { position: absolute; bottom: 80px; right: 16px; z-index: 20; display: flex; flex-direction: column; gap: 6px; }
+        .cam-btn { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); border: 1px solid #334155; color: var(--text); padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; text-align: left; transition: all 0.2s; }
+        .cam-btn:hover, .cam-btn.active { background: var(--accent); border-color: var(--accent); }
+
+        /* Photo Finish Overlay */
+        #photo-finish-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 30; background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; flex-direction: column; pointer-events: none; }
+        #photo-finish-overlay.active { display: flex; animation: flash 0.5s ease-out; }
+        .pf-text { font-size: 3rem; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: 4px; text-shadow: 0 0 20px rgba(255,255,255,0.5); }
+        .pf-sub { font-size: 1rem; color: var(--accent); margin-top: 8px; font-weight: 600; }
+
+        @keyframes flash {
+            0% { background: rgba(255,255,255,0.8); }
+            100% { background: rgba(0,0,0,0.7); }
+        }
+
+        /* Bottom Control Bar */
+        .bottom-bar { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20; background: rgba(15, 23, 42, 0.9); backdrop-filter: blur(8px); padding: 8px 16px; border-radius: 24px; border: 1px solid #334155; display: flex; gap: 12px; align-items: center; }
+        .time-display { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 0.9rem; min-width: 60px; text-align: center; }
+
+        /* Content Panels (Hidden by default, shown via tabs) */
+        .panel { display: none; padding: 20px; height: 100%; overflow-y: auto; }
+        .panel.active { display: block; }
+        .card { background: var(--panel-bg); border-radius: 8px; padding: 16px; margin-bottom: 12px; border: 1px solid #334155; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header>
+            <div class="brand">🐾 <span>Emerald Downs</span></div>
+            <div class="stats">
+                <div>Emerald Vale Kennels</div>
+                <div>Funds: <b>$5,000</b></div>
+                <div>Kennel: <b>0</b></div>
+                <div>Dogs: <b>0</b></div>
+            </div>
+            <button class="btn" onclick="location.reload()">↺ Reset</button>
+        </header>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('kennel')">🏠 Kennel</div>
+            <div class="tab" onclick="switchTab('trials')">⏱ Trials Track</div>
+            <div class="tab" onclick="switchTab('racecard')">🏁 Race Card</div>
+            <div class="tab" onclick="switchTab('training')">🏋️ Training</div>
+            <div class="tab" onclick="switchTab('breeding')">🧬 Breeding</div>
+            <div class="tab" onclick="switchTab('sales')">🏷 Sales Ring</div>
+            <div class="tab" onclick="switchTab('distance')">📏 Distance Expert</div>
+            <div class="tab" onclick="switchTab('replay')" style="color: var(--accent);">🎥 Official Race Replay</div>
+        </div>
+
+        <main>
+            <!-- 3D Canvas Container -->
+            <div id="canvas-container"></div>
+
+            <!-- Replay UI Overlay -->
+            <div class="replay-ui" id="replay-ui" style="display: none;">
+                <h3>🎥 Official Race Replay</h3>
+                <div class="replay-info">
+                    <div>Distance: <b>500m</b> • Surface: <b id="surface-text">Good Sand</b></div>
+                    <div>Time: <b id="time-text">00.00s</b> • Progress: <b id="progress-text">0m / 500m</b></div>
+                    <div>Lap: <b>1 / 1</b></div>
+                </div>
+                <div class="replay-controls">
+                    <button class="btn" id="btn-pause" onclick="togglePause()">⏸ Pause</button>
+                    <button class="btn" onclick="restartRace()">⏮ Restart</button>
+                    <button class="btn" onclick="skipToStart()">⏭ Skip to Start</button>
+                    <button class="btn" id="btn-speed" onclick="toggleSpeed()">⚡ 1x Speed</button>
+                    <button class="btn" id="btn-voice" onclick="toggleVoice()">🔊 Voice ON</button>
+                </div>
+            </div>
+
+            <!-- Camera Switcher -->
+            <div class="cam-switcher" id="cam-switcher" style="display: none;">
+                <button class="cam-btn active" onclick="setCamera('tv')">📺 TV Tower Cam</button>
+                <button class="cam-btn" onclick="setCamera('drone')">🚁 Drone Chase Cam</button>
+                <button class="cam-btn" onclick="setCamera('box')">📦 Box Loading Cam</button>
+                <button class="cam-btn" onclick="setCamera('finish')">🏁 Finish Wire Cam</button>
+            </div>
+
+            <!-- Photo Finish Overlay -->
+            <div id="photo-finish-overlay">
+                <div class="pf-text">PHOTO FINISH</div>
+                <div class="pf-sub">Analyzing...</div>
+            </div>
+
+            <!-- Bottom Control Bar (Always visible in replay) -->
+            <div class="bottom-bar" id="bottom-bar" style="display: none;">
+                <button class="btn btn-icon" onclick="togglePause()">⏸</button>
+                <div class="time-display" id="bottom-time">00.00s</div>
+                <button class="btn btn-icon" onclick="restartRace()">⏮</button>
+                <button class="btn btn-icon" onclick="skipToStart()">⏭</button>
+            </div>
+
+            <!-- Placeholder Panels -->
+            <div id="panel-kennel" class="panel active">
+                <div class="card"><h3>🏠 Kennel Management</h3><p>Welcome to Emerald Vale Kennels. Create a dog to begin.</p><button class="btn" style="margin-top:10px;">✨ Create Dog</button></div>
+            </div>
+            <div id="panel-trials" class="panel"><div class="card"><h3>⏱ Trials Track</h3><p>Clock your greyhounds in unofficial trial runs.</p></div></div>
+            <div id="panel-racecard" class="panel"><div class="card"><h3>🏁 Grade 1–5 Race Card</h3><p>Upcoming races and entries.</p></div></div>
+            <div id="panel-training" class="panel"><div class="card"><h3>🏋️ Training</h3><p>Manage fitness and form.</p></div></div>
+            <div id="panel-breeding" class="panel"><div class="card"><h3>🧬 Breeding</h3><p>Plan matings for the next generation.</p></div></div>
+            <div id="panel-sales" class="panel"><div class="card"><h3>🏷 Sales Ring</h3><p>Buy and sell greyhounds.</p></div></div>
+            <div id="panel-distance" class="panel"><div class="card"><h3>📏 Distance Expert</h3><p>Analyze performance by track distance.</p></div></div>
+        </main>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. GAME STATE & CONFIGURATION
+        // ==========================================
+        const state = {
+            tab: 'kennel',
+            raceState: 'IDLE', // IDLE, WALK_UP, BOXING, READY, RACING, FINISHED, PHOTO_FINISH
+            surface: 'Good Sand', // Fast Sand, Good Sand, Heavy Sand
+            distance: 500,
+            time: 0,
+            speedMultiplier: 1,
+            voiceEnabled: true,
+            isPaused: false,
+            currentCamera: 'tv',
+            dogs: [],
+            harePos: 0,
+            photoFinishTriggered: false
+        };
+
+        const trapColors = ['#ef4444', '#3b82f6', '#f8fafc', '#1e293b', '#f97316', '#475569', '#eab308', '#ec4899'];
+        const dogNames = ['Blazing Bolt', 'Midnight Runner', 'Swift Arrow', 'Golden Flash', 'Thunder Paw', 'Silver Streak', 'Rapid Fire', 'Pink Panther'];
+
+        // ==========================================
+        // 2. THREE.JS SETUP
+        // ==========================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0f172a);
+        scene.fog = new THREE.FogExp2(0x0f172a, 0.015);
+
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Lighting (Night/Twilight Stadium)
+        const ambientLight = new THREE.AmbientLight(0x404060, 0.6);
+        scene.add(ambientLight);
+
+        const floodLight1 = new THREE.DirectionalLight(0xfff0dd, 1.2);
+        floodLight1.position.set(50, 80, 50);
+        floodLight1.castShadow = true;
+        floodLight1.shadow.mapSize.width = 2048;
+        floodLight1.shadow.mapSize.height = 2048;
+        floodLight1.shadow.camera.near = 0.5;
+        floodLight1.shadow.camera.far = 200;
+        floodLight1.shadow.camera.left = -100;
+        floodLight1.shadow.camera.right = 100;
+        floodLight1.shadow.camera.top = 100;
+        floodLight1.shadow.camera.bottom = -100;
+        scene.add(floodLight1);
+
+        const floodLight2 = new THREE.DirectionalLight(0xddeeff, 0.8);
+        floodLight2.position.set(-50, 60, -30);
+        floodLight2.castShadow = true;
+        scene.add(floodLight2);
+
+        // ==========================================
+        // 3. PROCEDURAL ASSET GENERATION
+        // ==========================================
+        
+        // Track Curve (Oval)
+        const trackWidth = 40;
+        const trackLength = 100;
+        const curvePoints = [];
+        const segments = 64;
+        for (let i = 0; i <= segments; i++) {
+            const t = (i / segments) * Math.PI * 2;
+            // Oval shape: straight sides, rounded ends
+            let x, z;
+            if (t < Math.PI) {
+                // Top straight and right curve
+                const angle = Math.max(0, Math.min(Math.PI, t));
+                x = (trackLength / 2) * Math.cos(angle) + (trackLength / 2);
+                z = (trackWidth / 2) * Math.sin(angle);
+            } else {
+                // Bottom straight and left curve
+                const angle = Math.max(0, Math.min(Math.PI, t - Math.PI));
+                x = -(trackLength / 2) * Math.cos(angle) - (trackLength / 2);
+                z = -(trackWidth / 2) * Math.sin(angle);
+            }
+            curvePoints.push(new THREE.Vector3(x, 0, z));
+        }
+        const trackCurve = new THREE.CatmullRomCurve3(curvePoints, true);
+
+        // Sand Track
+        const trackShape = new THREE.Shape();
+        // Simplified extrusion for visual track
+        const trackGeo = new THREE.TubeGeometry(trackCurve, 128, 12, 8, true);
+        const sandColors = {
+            'Fast Sand': 0xd4b483,
+            'Good Sand': 0xc29b6f,
+            'Heavy Sand': 0x8b6f47
+        };
+        const trackMat = new THREE.MeshStandardMaterial({ 
+            color: sandColors[state.surface], 
+            roughness: 0.9,
+            flatShading: true
+        });
+        const trackMesh = new THREE.Mesh(trackGeo, trackMat);
+        trackMesh.scale.set(1, 0.1, 1);
+        trackMesh.position.y = -0.5;
+        trackMesh.receiveShadow = true;
+        scene.add(trackMesh);
+
+        // Infield Turf
+        const infieldGeo = new THREE.CircleGeometry(trackWidth / 2 + 5, 32);
+        // Stretch circle to match oval roughly
+        infieldGeo.scale(1, trackLength / trackWidth, 1);
+        const infieldMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.8 });
+        const infield = new THREE.Mesh(infieldGeo, infieldMat);
+        infield.rotation.x = -Math.PI / 2;
+        infield.position.y = -0.6;
+        infield.receiveShadow = true;
+        scene.add(infield);
+
+        // Rails
+        function createRail(radiusScale, yOffset) {
+            const railCurve = new THREE.CatmullRomCurve3(curvePoints.map(p => new THREE.Vector3(p.x * radiusScale, yOffset, p.z * radiusScale)), true);
+            const railGeo = new THREE.TubeGeometry(railCurve, 128, 0.3, 8, true);
+            const railMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+            const rail = new THREE.Mesh(railGeo, railMat);
+            rail.castShadow = true;
+            scene.add(rail);
+        }
+        createRail(0.7, 0); // Inner rail
+        createRail(1.3, 0); // Outer rail
+
+        // Starting Boxes (8 traps)
+        const boxesGroup = new THREE.Group();
+        const boxLids = [];
+        for (let i = 0; i < 8; i++) {
+            const box = new THREE.Group();
+            // Box body
+            const bodyGeo = new THREE.BoxGeometry(1.2, 1.5, 2);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x64748b });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 0.75;
+            body.castShadow = true;
+            box.add(body);
+            
+            // Box number
+            // (Simplified as color coded front)
+            const frontGeo = new THREE.PlaneGeometry(1.2, 1.5);
+            const frontMat = new THREE.MeshStandardMaterial({ color: trapColors[i] });
+            const front = new THREE.Mesh(frontGeo, frontMat);
+            front.position.set(0, 0.75, 1.01);
+            box.add(front);
+
+            // Swinging lid
+            const lidGeo = new THREE.BoxGeometry(1.2, 0.1, 2);
+            const lidMat = new THREE.MeshStandardMaterial({ color: 0x475569 });
+            const lid = new THREE.Mesh(lidGeo, lidMat);
+            lid.position.set(0, 1.5, 0);
+            // Pivot trick: group lid in a pivot object
+            const pivot = new THREE.Group();
+            pivot.position.set(0, 1.5, -1); // Hinge at back
+            lid.position.set(0, 0, 1); // Offset from hinge
+            pivot.add(lid);
+            box.add(pivot);
+            boxLids.push(pivot);
+
+            // Position boxes along the start line (approximate)
+            const angle = (i / 8) * Math.PI * 2; // Spread them for visual, or line them up
+            // Let's line them up at the start straight
+            const startX = (trackLength / 2) - 10;
+            const startZ = -15 + (i * 4.5);
+            box.position.set(startX, 0, startZ);
+            box.rotation.y = Math.PI / 2; // Face down the track
+            
+            boxesGroup.add(box);
+        }
+        scene.add(boxesGroup);
+
+        // Starting Light Tower
+        const towerGroup = new THREE.Group();
+        const poleGeo = new THREE.CylinderGeometry(0.2, 0.3, 6, 8);
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+        const pole = new THREE.Mesh(poleGeo, poleMat);
+        pole.position.y = 3;
+        towerGroup.add(pole);
+
+        const lightBoard = new THREE.Group();
+        lightBoard.position.y = 5.5;
+        const boardGeo = new THREE.BoxGeometry(1, 2.5, 0.5);
+        const boardMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+        const board = new THREE.Mesh(boardGeo, boardMat);
+        lightBoard.add(board);
+
+        const redLight = new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0x000000 }));
+        redLight.position.set(0, 0.8, 0.3);
+        const amberLight = new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshStandardMaterial({ color: 0x332200, emissive: 0x000000 }));
+        amberLight.position.set(0, 0, 0.3);
+        const greenLight = new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshStandardMaterial({ color: 0x003300, emissive: 0x000000 }));
+        greenLight.position.set(0, -0.8, 0.3);
+        
+        lightBoard.add(redLight, amberLight, greenLight);
+        towerGroup.add(lightBoard);
+        towerGroup.position.set((trackLength / 2) - 12, 0, -20);
+        scene.add(towerGroup);
+
+        // Hare / Lure
+        const hareGroup = new THREE.Group();
+        const hareBody = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 1), new THREE.MeshStandardMaterial({ color: 0x8b4513 }));
+        hareBody.position.y = 0.5;
+        const harePole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2), new THREE.MeshStandardMaterial({ color: 0x666 }));
+        harePole.position.y = 1;
+        hareGroup.add(hareBody, harePole);
+        scene.add(hareGroup);
+
+        // Procedural Greyhound Generator
+        function createGreyhound(trapNum) {
+            const dogGroup = new THREE.Group();
+            const color = trapColors[trapNum - 1];
+            
+            // Materials
+            const coatMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6 });
+            const jacketMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.5 });
+            const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+            // Torso (deep chest, flexing spine)
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.5, 1.2), coatMat);
+            torso.position.y = 0.6;
+            dogGroup.add(torso);
+
+            // Jacket
+            const jacket = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.35, 0.8), jacketMat);
+            jacket.position.set(0, 0.7, 0.1);
+            dogGroup.add(jacket);
+
+            // Head & Muzzle
+            const headGroup = new THREE.Group();
+            headGroup.position.set(0, 0.9, 0.7);
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, 0.5), coatMat);
+            const muzzle = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.2, 0.4), whiteMat);
+            muzzle.position.set(0, -0.1, 0.4);
+            head.add(muzzle);
+            
+            // Ears (swept back)
+            const earL = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 4), coatMat);
+            earL.position.set(0.15, 0.2, -0.1);
+            earL.rotation.z = -0.5;
+            earL.rotation.x = -0.5;
+            const earR = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.3, 4), coatMat);
+            earR.position.set(-0.15, 0.2, -0.1);
+            earR.rotation.z = 0.5;
+            earR.rotation.x = -0.5;
+            head.add(earL, earR);
+            headGroup.add(head);
+            dogGroup.add(headGroup);
+
+            // Tail (whip tail)
+            const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.02, 0.8), coatMat);
+            tail.position.set(0, 0.7, -0.7);
+            tail.rotation.x = -0.5;
+            dogGroup.add(tail);
+
+            // Legs (Articulated for gallop)
+            const legs = {};
+            const legPositions = [
+                { name: 'FL', x: 0.2, z: 0.4 },
+                { name: 'FR', x: -0.2, z: 0.4 },
+                { name: 'BL', x: 0.2, z: -0.4 },
+                { name: 'BR', x: -0.2, z: -0.4 }
+            ];
+
+            legPositions.forEach(lp => {
+                const legGroup = new THREE.Group();
+                legGroup.position.set(lp.x, 0.8, lp.z);
+                
+                // Upper leg
+                const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.5), coatMat);
+                upper.position.y = -0.25;
+                legGroup.add(upper);
+                
+                // Lower leg
+                const lowerGroup = new THREE.Group();
+                lowerGroup.position.y = -0.5;
+                const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.5), whiteMat);
+                lower.position.y = -0.25;
+                lowerGroup.add(lower);
+                legGroup.add(lowerGroup);
+                
+                dogGroup.add(legGroup);
+                legs[lp.name] = { group: legGroup, lower: lowerGroup, baseX: lp.x, baseZ: lp.z };
+            });
+
+            // Trap number badge
+            // (Simplified visual)
+
+            scene.add(dogGroup);
+            return { mesh: dogGroup, head: headGroup, tail, legs, trap: trapNum, name: dogNames[trapNum - 1], progress: 0, speed: 0, finished: false };
+        }
+
+        // Initialize Dogs
+        for (let i = 1; i <= 8; i++) {
+            state.dogs.push(createGreyhound(i));
+        }
+
+        // Dust Particle System
+        const dustCount = 200;
+        const dustGeo = new THREE.BufferGeometry();
+        const dustPos = new Float32Array(dustCount * 3);
+        const dustLife = new Float32Array(dustCount); // 0 to 1
+        for(let i=0; i<dustCount; i++) {
+            dustPos[i*3+1] = -100; // Hide initially
+            dustLife[i] = 0;
+        }
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+        const dustMat = new THREE.PointsMaterial({ color: 0xc29b6f, size: 0.3, transparent: true, opacity: 0.6, depthWrite: false });
+        const dustSystem = new THREE.Points(dustGeo, dustMat);
+        scene.add(dustSystem);
+
+        function emitDust(x, y, z) {
+            for(let i=0; i<dustCount; i++) {
+                if(dustLife[i] <= 0) {
+                    dustPos[i*3] = x + (Math.random() - 0.5) * 0.5;
+                    dustPos[i*3+1] = y + Math.random() * 0.2;
+                    dustPos[i*3+2] = z + (Math.random() - 0.5) * 0.5;
+                    dustLife[i] = 1.0;
+                    break; // Emit one per frame max for simplicity, or loop to emit more
+                }
+            }
+            dustGeo.attributes.position.needsUpdate = true;
+        }
+
+        function updateDust(dt) {
+            const positions = dustSystem.geometry.attributes.position.array;
+            for(let i=0; i<dustCount; i++) {
+                if(dustLife[i] > 0) {
+                    dustLife[i] -= dt * 2.0; // Fade speed
+                    positions[i*3+1] += dt * 0.5; // Rise
+                    positions[i*3] += (Math.random() - 0.5) * dt; // Drift
+                    if(dustLife[i] <= 0) {
+                        positions[i*3+1] = -100;
+                    }
+                }
+            }
+            dustSystem.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // ==========================================
+        // 4. ANIMATION & RACE LOGIC
+        // ==========================================
+        let clock = new THREE.Clock();
+        let raceTime = 0;
+        let walkUpTime = 0;
+        let readyTime = 0;
+
+        function updateGreyhoundAnimation(dog, dt, time) {
+            const gallopSpeed = 15;
+            const t = time * gallopSpeed + dog.trap; // Offset per dog
+            
+            // Double suspension gallop approximation
+            const spineFlex = Math.sin(t) * 0.1;
+            dog.mesh.children[0].rotation.x = spineFlex; // Torso
+            
+            // Head bobs
+            dog.head.position.y = 0.9 + Math.sin(t + 1) * 0.05;
+            
+            // Tail whip
+            dog.tail.rotation.z = Math.sin(t * 2) * 0.3;
+
+            // Legs
+            const fl = dog.legs.FL;
+            const fr = dog.legs.FR;
+            const bl = dog.legs.BL;
+            const br = dog.legs.BR;
+
+            // Gallop cycle angles
+            const flAngle = Math.sin(t) * 0.8;
+            const frAngle = Math.sin(t + Math.PI) * 0.8;
+            const blAngle = Math.sin(t + Math.PI) * 0.8;
+            const brAngle = Math.sin(t) * 0.8;
+
+            fl.group.rotation.x = flAngle;
+            fl.lower.rotation.x = Math.max(0, -flAngle) * 1.5;
+            
+            fr.group.rotation.x = frAngle;
+            fr.lower.rotation.x = Math.max(0, -frAngle) * 1.5;
+
+            bl.group.rotation.x = blAngle;
+            bl.lower.rotation.x = Math.max(0, -blAngle) * 1.5;
+
+            br.group.rotation.x = brAngle;
+            br.lower.rotation.x = Math.max(0, -brAngle) * 1.5;
+
+            // Lean into bends (simplified: check curve tangent)
+            // For now, subtle lean based on sine of position
+            dog.mesh.rotation.z = Math.sin(time * 5) * 0.1;
+        }
+
+        function getPointOnTrack(progress) {
+            // progress 0 to 1
+            const t = progress % 1;
+            const pos = trackCurve.getPointAt(t);
+            const tangent = trackCurve.getTangentAt(t);
+            return { pos, tangent };
+        }
+
+        // Race Caller (Speech Synthesis)
+        const synth = window.speechSynthesis;
+        let maleVoice = null;
+        
+        function loadVoices() {
+            const voices = synth.getVoices();
+            // Prefer male English voices
+            maleVoice = voices.find(v => v.name.includes('Male') || v.name.includes('David') || v.name.includes('Google US English') || v.name.includes('Daniel')) || voices[0];
+        }
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        function speak(text) {
+            if (!state.voiceEnabled || !maleVoice) return;
+            // Cancel previous to avoid queue buildup on skip/restart
+            synth.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.voice = maleVoice;
+            utter.rate = 1.1;
+            utter.pitch = 0.9; // Slightly deeper for male tone
+            synth.speak(utter);
+        }
+
+        function startRaceSequence() {
+            state.raceState = 'WALK_UP';
+            walkUpTime = 0;
+            speak("Welcome to Emerald Downs. The greyhounds are making their way to the starting boxes.");
+            
+            setTimeout(() => {
+                if(state.raceState !== 'WALK_UP') return;
+                state.raceState = 'BOXING';
+                speak("The dogs are being loaded into the traps.");
+                
+                setTimeout(() => {
+                    if(state.raceState !== 'BOXING') return;
+                    state.raceState = 'READY';
+                    readyTime = 0;
+                    // Red light
+                    redLight.material.emissive.setHex(0xff0000);
+                    speak("They're in the boxes. Quiet now...");
+                    
+                    setTimeout(() => {
+                        if(state.raceState !== 'READY') return;
+                        // Amber light
+                        amberLight.material.emissive.setHex(0xffaa00);
+                        speak("Set...");
+                        
+                        setTimeout(() => {
+                            if(state.raceState !== 'READY') return;
+                            // Green light
+                            greenLight.material.emissive.setHex(0x00ff00);
+                            redLight.material.emissive.setHex(0x000000);
+                            amberLight.material.emissive.setHex(0x000000);
+                            
+                            // Open lids
+                            boxLids.forEach(lid => {
+                                // Animate lid opening
+                                const startRot = lid.rotation.x;
+                                const targetRot = -Math.PI / 2;
+                                let t = 0;
+                                const openAnim = () => {
+                                    t += 0.1;
+                                    if(t <= 1) {
+                                        lid.rotation.x = startRot + (targetRot - startRot) * t;
+                                        requestAnimationFrame(openAnim);
+                                    }
+                                };
+                                openAnim();
+                            });
+                            
+                            state.raceState = 'RACING';
+                            raceTime = 0;
+                            speak("And they're away!");
+                            
+                            // Assign random race speeds
+                            state.dogs.forEach(dog => {
+                                dog.speed = 0.8 + Math.random() * 0.4; // Base speed
+                            });
+                        }, 1500);
+                    }, 2000);
+                }, 3000);
+            }, 4000); // Longer trainer walk-up
+        }
+
+        function updateRace(dt) {
+            if (state.isPaused) return;
+            
+            const effectiveDt = dt * state.speedMultiplier;
+
+            if (state.raceState === 'WALK_UP') {
+                walkUpTime += effectiveDt;
+                // Move dogs from halfway (0.5) to start (0.0 or 0.95)
+                state.dogs.forEach((dog, i) => {
+                    const targetProgress = 0.95 - (i * 0.005); // Staggered
+                    const currentProgress = 0.5 + (targetProgress - 0.5) * Math.min(1, walkUpTime / 4.0);
+                    const pt = getPointOnTrack(currentProgress);
+                    dog.mesh.position.copy(pt.pos);
+                    dog.mesh.position.y = 0;
+                    dog.mesh.lookAt(pt.pos.clone().add(pt.tangent));
+                    updateGreyhoundAnimation(dog, effectiveDt, walkUpTime);
+                });
+            } 
+            else if (state.raceState === 'BOXING') {
+                // Snap to boxes
+                state.dogs.forEach((dog, i) => {
+                    const box = boxesGroup.children[i];
+                    dog.mesh.position.copy(box.position);
+                    dog.mesh.position.y = 0;
+                    dog.mesh.position.z += 1.5; // In front of box
+                    dog.mesh.rotation.y = box.rotation.y;
+                    updateGreyhoundAnimation(dog, effectiveDt, clock.getElapsedTime());
+                });
+            }
+            else if (state.raceState === 'READY') {
+                readyTime += effectiveDt;
+                state.dogs.forEach(dog => {
+                    updateGreyhoundAnimation(dog, effectiveDt, clock.getElapsedTime());
+                });
+            }
+            else if (state.raceState === 'RACING' || state.raceState === 'FINISHED' || state.raceState === 'PHOTO_FINISH') {
+                if (state.raceState === 'RACING' || state.raceState === 'PHOTO_FINISH') {
+                    raceTime += effectiveDt;
+                }
+                
+                let allFinished = true;
+                state.dogs.forEach(dog => {
+                    if (!dog.finished) {
+                        allFinished = false;
+                        // Update progress
+                        const moveAmt = (dog.speed * effectiveDt) / (state.distance / 10); // Scale to track
+                        dog.progress += moveAmt;
+                        
+                        if (dog.progress >= 1.0) {
+                            dog.progress = 1.0;
+                            dog.finished = true;
+                            if (!state.photoFinishTriggered) {
+                                state.photoFinishTriggered = true;
+                                state.raceState = 'PHOTO_FINISH';
+                                document.getElementById('photo-finish-overlay').classList.add('active');
+                                speak("Photo finish!");
+                                setTimeout(() => {
+                                    document.getElementById('photo-finish-overlay').classList.remove('active');
+                                    state.raceState = 'FINISHED';
+                                }, 3000);
+                            }
+                        }
+                        
+                        const pt = getPointOnTrack(dog.progress);
+                        dog.mesh.position.copy(pt.pos);
+                        dog.mesh.position.y = 0;
+                        dog.mesh.lookAt(pt.pos.clone().add(pt.tangent));
+                        
+                        // Emit dust if moving fast
+                        if (state.raceState === 'RACING' && Math.random() > 0.5) {
+                            emitDust(pt.pos.x, 0.2, pt.pos.z);
+                        }
+                    }
+                    updateGreyhoundAnimation(dog, effectiveDt, raceTime);
+                });
+
+                // Update Hare (always slightly ahead of leader)
+                const leaderProgress = Math.max(...state.dogs.map(d => d.progress));
+                const hareProg = Math.min(1.0, leaderProgress + 0.05);
+                const harePt = getPointOnTrack(hareProg);
+                hareGroup.position.copy(harePt.pos);
+                hareGroup.position.y = 0;
+                hareGroup.lookAt(harePt.pos.clone().add(harePt.tangent));
+
+                // Update UI
+                document.getElementById('time-text').textContent = raceTime.toFixed(2) + 's';
+                document.getElementById('bottom-time').textContent = raceTime.toFixed(2) + 's';
+                const meters = Math.floor(leaderProgress * state.distance);
+                document.getElementById('progress-text').textContent = `${meters}m / ${state.distance}m`;
+            }
+
+            updateDust(effectiveDt);
+        }
+
+        // ==========================================
+        // 5. CAMERA SYSTEM
+        // ==========================================
+        let targetCamPos = new THREE.Vector3(0, 40, 60);
+        let targetCamLook = new THREE.Vector3(0, 0, 0);
+        let currentCamPos = targetCamPos.clone();
+        let currentCamLook = targetCamLook.clone();
+
+        function setCamera(type) {
+            state.currentCamera = type;
+            document.querySelectorAll('.cam-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function updateCamera(dt) {
+            const lerpSpeed = 2.0 * dt;
+            
+            if (state.currentCamera === 'tv') {
+                targetCamPos.set(0, 50, 80);
+                targetCamLook.set(0, 0, 0);
+            } 
+            else if (state.currentCamera === 'box') {
+                targetCamPos.set((trackLength/2) - 15, 5, -10);
+                targetCamLook.set((trackLength/2) - 10, 0, 0);
+            }
+            else if (state.currentCamera === 'finish') {
+                targetCamPos.set((trackLength/2) - 5, 3, 0);
+                targetCamLook.set((trackLength/2) - 10, 0, 0);
+            }
+            else if (state.currentCamera === 'drone') {
+                // Follow leader
+                const leader = state.dogs.reduce((prev, current) => (prev.progress > current.progress) ? prev : current);
+                const pt = getPointOnTrack(leader.progress);
+                const behind = pt.pos.clone().sub(pt.tangent.multiplyScalar(10));
+                targetCamPos.set(behind.x, 8, behind.z);
+                targetCamLook.copy(pt.pos);
+            }
+
+            currentCamPos.lerp(targetCamPos, lerpSpeed);
+            currentCamLook.lerp(targetCamLook, lerpSpeed);
+            
+            camera.position.copy(currentCamPos);
+            camera.lookAt(currentCamLook);
+        }
+
+        // ==========================================
+        // 6. RENDER LOOP
+        // ==========================================
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.1); // Cap dt
+            
+            updateRace(dt);
+            updateCamera(dt);
+            
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // ==========================================
+        // 7. UI & CONTROLS
+        // ==========================================
+        function switchTab(tabId) {
+            state.tab = tabId;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            const panel = document.getElementById(`panel-${tabId}`);
+            if (panel) panel.classList.add('active');
+            
+            const isReplay = tabId === 'replay';
+            document.getElementById('replay-ui').style.display = isReplay ? 'block' : 'none';
+            document.getElementById('cam-switcher').style.display = isReplay ? 'flex' : 'none';
+            document.getElementById('bottom-bar').style.display = isReplay ? 'flex' : 'none';
+            
+            if (isReplay && state.raceState === 'IDLE') {
+                startRaceSequence();
+            }
+        }
+
+        function togglePause() {
+            state.isPaused = !state.isPaused;
+            document.getElementById('btn-pause').innerHTML = state.isPaused ? '▶ Play' : '⏸ Pause';
+        }
+
+        function restartRace() {
+            state.raceState = 'IDLE';
+            state.photoFinishTriggered = false;
+            state.dogs.forEach(d => { d.progress = 0; d.finished = false; });
+            boxLids.forEach(lid => lid.rotation.x = 0);
+            redLight.material.emissive.setHex(0x000000);
+            amberLight.material.emissive.setHex(0x000000);
+            greenLight.material.emissive.setHex(0x000000);
+            document.getElementById('photo-finish-overlay').classList.remove('active');
+            startRaceSequence();
+        }
+
+        function skipToStart() {
+            state.raceState = 'READY';
+            readyTime = 0;
+            state.dogs.forEach((dog, i) => {
+                const box = boxesGroup.children[i];
+                dog.mesh.position.copy(box.position);
+                dog.mesh.position.y = 0;
+                dog.mesh.position.z += 1.5;
+                dog.mesh.rotation.y = box.rotation.y;
+            });
+            redLight.material.emissive.setHex(0xff0000);
+            speak("Quiet now...");
+            setTimeout(() => {
+                amberLight.material.emissive.setHex(0xffaa00);
+                speak("Set...");
+                setTimeout(() => {
+                    greenLight.material.emissive.setHex(0x00ff00);
+                    redLight.material.emissive.setHex(0x000000);
+                    amberLight.material.emissive.setHex(0x000000);
+                    boxLids.forEach(lid => lid.rotation.x = -Math.PI / 2);
+                    state.raceState = 'RACING';
+                    raceTime = 0;
+                    speak("And they're away!");
+                    state.dogs.forEach(dog => { dog.speed = 0.8 + Math.random() * 0.4; });
+                }, 1500);
+            }, 2000);
+        }
+
+        function toggleSpeed() {
+            if (state.speedMultiplier === 1) {
+                state.speedMultiplier = 2;
+                document.getElementById('btn-speed').innerHTML = '⚡ 2x Speed';
+            } else if (state.speedMultiplier === 2) {
+                state.speedMultiplier = 0.5;
+                document.getElementById('btn-speed').innerHTML = '⚡ 0.5x Speed';
+            } else {
+                state.speedMultiplier = 1;
+                document.getElementById('btn-speed').innerHTML = '⚡ 1x Speed';
+            }
+        }
+
+        function toggleVoice() {
+            state.voiceEnabled = !state.voiceEnabled;
+            document.getElementById('btn-voice').innerHTML = state.voiceEnabled ? '🔊 Voice ON' : '🔇 Voice OFF';
+            if (!state.voiceEnabled) synth.cancel();
+        }
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // Initial setup
+        loadVoices();
+    </script>
+</body>
+</html>
