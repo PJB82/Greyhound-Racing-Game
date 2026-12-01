@@ -1041,26 +1041,7 @@ function createCustomDog({ name, sex, coat }) { // Natural random ability: most 
 listedId: null }; }
 
    
-  function createNpcDog(grade) {
-    const [minS, maxS] = GRADES[grade].statRange;
-    const s = () => clamp(randInt(minS, maxS) + randInt(-3, 3), 25, 99);
-    return {
-      id: uid(),
-      name: genDogName(),
-      kennel: pick(NPC_KENNELS),
-      sex: Math.random() < 0.5 ? 'Dog' : 'Bitch',
-      coat: pick(COATS),
-      grade,
-      isNpc: true,
-      stats: { trapBreak: s(), topSpeed: s(), bendHandling: s(), stamina: s() },
-      hidden: {
-        preferredDistance: pick(DISTANCES).dist,
-        preferredGoing: pick(SAND_GOINGS)
-      },
-      fitness: randInt(82, 98),
-      fatigue: randInt(0, 18)
-    };
-  }
+  
 
   function breedDogs(sire, dam, pupName, pupSex) {
     const blend = (a, b) => {
