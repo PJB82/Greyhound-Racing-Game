@@ -4023,6 +4023,16 @@
 
   init();
 })();
+function updateLiveClock() {
+  const el = document.getElementById('LiveClock');
+  if (!el) return;
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('en-AU', { timeZone: 'Australia/Sydney', weekday: 'short', day: 'numeric', month: 'short' });
+  const timeStr = now.toLocaleTimeString('en-AU', { timeZone: 'Australia/Sydney', hour: '2-digit', minute: '2-digit' });
+  el.textContent = `${dateStr} • ${timeStr} SYD`;
+}
+  updateLiveClock();
+  setInterval(updateLiveClock, 1000);
 </script>
 </body>
 </html>
