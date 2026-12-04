@@ -1009,7 +1009,7 @@
   ];
 
   const GRADES = {
-    5: { name: 'Grade 5 (Maiden)', fee: 100, purses: [600, 250, 120, 60], statRange: [44, 62] },
+    5: { name: 'Grade 5 (Maiden)', fee: 0, purses: [600, 250, 120, 60], statRange: [44, 62] },
     4: { name: 'Grade 4 (Improvers)', fee: 200, purses: [1200, 500, 240, 120], statRange: [54, 70] },
     3: { name: 'Grade 3 (Competitive)', fee: 350, purses: [2200, 900, 450, 200], statRange: [63, 78] },
     2: { name: 'Grade 2 (Top Heat)', fee: 600, purses: [4000, 1600, 800, 350], statRange: [72, 87] },
@@ -3693,10 +3693,10 @@
                 </div>
                 ${renderStatBars(d)}
                 <div class="grid-2" style="gap:6px;">
-                  <button class="btn btn-secondary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="sprint">⚡ Sprint Gallops (+22% Fat)</button>
-                  <button class="btn btn-secondary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="endurance">🏃 Endurance Run (+25% Fat)</button>
-                  <button class="btn btn-primary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="swim">💧 Hydro Swim (+8% Fat)</button>
-                  <button class="btn btn-gold btn-xs" ${d.listedId ? 'disabled' : ''} data-train="${d.id}" data-act="rest">🛏 Rest &amp; Walk (-38% Fat)</button>
+                  <button class="btn btn-secondary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="sprint">⚡ Speed (+22% Fat)</button>
+                  <button class="btn btn-secondary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="endurance">❤️ Stamina  (+25% Fat)</button>
+                  <button class="btn btn-primary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="swim">🚀 Box Break (+8% Fat)</button>
+                  <button class="btn btn-gold btn-xs" ${d.listedId ? 'disabled' : ''} data-train="${d.id}" data-act="rest">🔄 Bend Handling (-38% Fat)</button>
                 </div>
               </div>
             `;
