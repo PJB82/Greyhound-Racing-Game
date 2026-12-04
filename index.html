@@ -3696,7 +3696,8 @@
                   <button class="btn btn-secondary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="sprint">⚡ Speed (+22% Fat)</button>
                   <button class="btn btn-secondary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="endurance">❤️ Stamina  (+25% Fat)</button>
                   <button class="btn btn-primary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="swim">🚀 Box Break (+8% Fat)</button>
-                  <button class="btn btn-gold btn-xs" ${d.listedId ? 'disabled' : ''} data-train="${d.id}" data-act="rest">🔄 Bend Handling (-38% Fat)</button>
+                  <button class="btn btn-primary btn-xs" ${d.listedId || d.recoveryRests > 0 ? 'disabled' : ''} data-train="${d.id}" data-act="swim"> Bend Handling (+8% Fat)</button>
+                  <button class="btn btn-gold btn-xs" ${d.listedId ? 'disabled' : ''} data-train="${d.id}" data-act="rest"> Rest &amp: Walk (-38% Fat)</button>
                 </div>
               </div>
             `;
