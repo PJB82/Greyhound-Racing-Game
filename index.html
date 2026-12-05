@@ -3518,9 +3518,9 @@
             </div>
 
             <div class="form-group">
-              <label class="field-label">Track Distance (14 Official Trips)</label>
+              <label class="field-label">Track Distance (28 Official Trips)</label>
               <select id="tDistSelect">
-                ${['Sprint', 'Middle / Standard', 'Stayers', 'Marathon'].map(cat => `
+                ${['Sprint', 'Middle / Standard', 'Stayers'].map(cat => `
                   <optgroup label="${cat}">
                     ${DISTANCES.filter(d => d.cat === cat).map(d => `<option value="${d.dist}" ${d.dist === 500 ? 'selected' : ''}>${d.dist}m (${cat})</option>`).join('')}
                   </optgroup>
