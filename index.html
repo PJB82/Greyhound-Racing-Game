@@ -980,19 +980,36 @@
 
   const DISTANCES = [
     { dist: 275, cat: 'Sprint' },
+    { dist: 297, cat: 'Sprint' },
     { dist: 300, cat: 'Sprint' },
+    { dist: 315, cat: 'Sprint' },
+    { dist: 330, cat: 'Sprint' },
+    { dist: 340, cat: 'Sprint' },
     { dist: 350, cat: 'Sprint' },
-    { dist: 400, cat: 'Middle / Standard' },
+    { dist: 366, cat: 'Sprint' },
+    { dist: 380, cat: 'Sprint' },
+    { dist: 400, cat: 'Sprint' },
+    { dist: 425, cat: 'Sprint' },
+    { dist: 435, cat: 'Sprint' },
     { dist: 450, cat: 'Middle / Standard' },
-    { dist: 480, cat: 'Middle / Standard' },
+    { dist: 460, cat: 'Middle / Standard' },
+    { dist: 485, cat: 'Middle / Standard' },
     { dist: 500, cat: 'Middle / Standard' },
+    { dist: 515, cat: 'Middle / Standard' },
+    { dist: 520, cat: 'Middle / Standard' },
     { dist: 525, cat: 'Middle / Standard' },
+    { dist: 530, cat: 'Middle / Standard' },
+    { dist: 545, cat: 'Middle / Standard' },
+    { dist: 560, cat: 'Middle / Standard' },
+    { dist: 565, cat: 'Middle / Standard' },
     { dist: 600, cat: 'Stayers' },
-    { dist: 640, cat: 'Stayers' },
+    { dist: 636, cat: 'Stayers' },
+    { dist: 650, cat: 'Stayers' },
     { dist: 680, cat: 'Stayers' },
+    { dist: 710, cat: 'Stayers' },
     { dist: 715, cat: 'Stayers' },
-    { dist: 850, cat: 'Marathon' },
-    { dist: 900, cat: 'Marathon' }
+    { dist: 720, cat: 'Stayers' },
+    { dist: 735, cat: 'Stayers' }
   ];
 
   const SAND_GOINGS = ['Fast Sand', 'Good Sand', 'Heavy / Wet Sand'];
@@ -1223,8 +1240,7 @@
     const preferredCategory = pick([
       'Sprint',
       'Middle / Standard',
-      'Stayers',
-      'Marathon'
+      'Stayers'
     ]);
     const categoryDistances = DISTANCES.filter(item => item.cat === preferredCategory);
     const preferredDistance = pick(categoryDistances).dist;
