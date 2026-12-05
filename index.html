@@ -3077,19 +3077,47 @@
     const body = document.getElementById('dogModalBody');
 
     const ageStr = `${Math.floor(dog.ageMonths / 12)}y ${dog.ageMonths % 12}m`;
-    body.innerHTML = `
-      <div class="modal-header">
-        <div>
-          <div class="dog-name">
-            <span class="coat-dot coat-${dog.coat}"></span>
-            <span>${dog.name}</span>
-            ${dog.listedId ? '<span class="badge badge-listed">Listed</span>' : ''}
-          </div>
-          <div class="dog-meta">${dog.sex === 'Dog' ? '♂ Dog (Male)' : '♀ Bitch (Female)'} • ${dog.coat} • Age ${ageStr} • Record: ${dog.career.starts}-${dog.career.wins}-${dog.career.seconds}-${dog.career.thirds} (${fmtMoney(dog.career.earnings)})</div>
-        </div>
-        <button class="close-btn" id="closeDogModalBtn">✕</button>
-      </div>
+    const coatPalette = {
+'Black': ['#1e293b', '#334155'],
+'Blue': ['#475569', '#64748b'],
+'Fawn': ['#d97706', '#f59e0b'],
+'Red Fawn': ['#b91c1c', '#dc2626'],
+'Brindle': ['#92400e', '#d97706'],
+'Dark Brindle': ['#451a03', '#78350f'],
+'White & Black': ['#f8fafc', '#cbd5e1'],
+'White & Brindle': ['#f8fafc', '#d97706']
+};
+const [cBase, cHigh] = coatPalette[dog.coat] || ['#64748b', '#94a3b8'];
+const isBrindle = (dog.coat || '').includes('Brindle');
 
+body.innerHTML = `
+<div class="modal-header" style="align-items:center; gap:12px;">
+<div style="display:flex; align-items:center; gap:12px; min-width:0;">
+<div style="width:72px; height:72px; border-radius:50%; background:radial-gradient(circle at 30% 30%, #1e293b, #020617); border:3px solid #10b981; box-shadow:0 0 14px rgba(16,185,129,0.45); display:flex; align-items:center; justify-content:center; flex-shrink:0; overflow:hidden;">
+<svg viewBox="0 0 100 100" width="66" height="66" aria-label="${dog.coat} Greyhound">
+<polygon points="24,95 36,48 54,50 64,95" fill="${cBase}" stroke="#020617" stroke-width="2"/>
+<polygon points="35,50 43,26 62,25 84,36 82,43 57,49" fill="${cBase}" stroke="#020617" stroke-width="2"/>
+${isBrindle ? '<path d="M36 62 L52 57 M33 74 L55 68 M41 37 L55 34" stroke="#1c1917" stroke-width="3.5" stroke-linecap="round"/>' : ''}
+<polygon points="41,28 27,34 32,43 46,35" fill="${cHigh}" stroke="#020617" stroke-width="1.8"/>
+<circle cx="60" cy="34" r="2.6" fill="#020617"/>
+<circle cx="60.8" cy="33.2" r="0.9" fill="#f8fafc"/>
+<circle cx="83.5" cy="38.5" r="2.8" fill="#020617"/>
+<polygon points="32,62 57,59 58,65 31,68" fill="#10b981" stroke="#020617" stroke-width="1.5"/>
+</svg>
+</div>
+<div style="min-width:0;">
+<div class="dog-name" style="font-size:19px; letter-spacing:0.3px; text-transform:uppercase;">
+<span>${dog.name}</span>
+${dog.listedId ? '<span class="badge badge-listed">Listed</span>' : ''}
+</div>
+<div class="dog-meta" style="margin-top:4px; font-size:12px; line-height:1.45;">
+${dog.sex === 'Dog' ? '♂ Dog (Male)' : '♀ Bitch (Female)'} • ${dog.coat}<br>
+Age ${ageStr} • Record: ${dog.record.starts}-${dog.record.wins}-${dog.record.seconds}-${dog.record.thirds} (${fmtMoney(dog.earnings)})
+</div>
+</div>
+</div>
+<button class="close-btn" id="closeDogModalBtn" style="flex-shrink:0;">✕</button>
+</div>
       <div class="grid-2">
         <div class="panel" style="padding:12px;">
           <div class="panel-title">Visible Attributes & Condition</div>
