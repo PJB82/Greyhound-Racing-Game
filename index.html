@@ -886,28 +886,7 @@
 <body>
 
 <header>
-  <div class="header-inner">
-    <div class="brand" style="width:100%;">
-      <div class="brand-crest">CTL</div>
-      <div class="brand-text">
-        <h1>Chasing The Lure</h1>
-        <span class="kennel-sub" id="kennelNameDisplay" title="Click to rename kennel">🐾 <span>Emerald Vale Kennels</span> ✎</span>
-      </div>
-    <div id="liveClock" style="font-size:12px; font-weight:600; color:#94a3b8; text-align:right; margin-left:auto; white-space:nowrap;">test</div>
-    </div>
-    
-    <div class="hud-stats">
-      <div class="stat-pill">
-        <span class="lbl">Funds</span>
-        <span class="val val-money tabular" id="hudFunds">$5,000</span>
-      </div>
-      <div class="stat-pill">
-        <span class="lbl">Kennel</span>
-        <span class="val tabular" id="hudDogs">0 Dogs</span>
-      </div>
-      <button class="btn btn-secondary btn-sm" id="btnResetSave" title="Reset save game">↺ Reset</button>
-    </div>
-  </div>
+  <div class="header-inner" style="flex-direction:column; gap:8px; padding:8px 12px;"> <imgsrc="header_banner.jpg" alt="Chasing The Lure" style="width:100%; max-height:145px; object-fit:cover; border-radius:10px; display:block; border:1px solid rgba(52,211,153,0.35);"> <spanid="kennelNameDisplay" style="display:none;"></span> <div class="hud-stats"style="width:100%; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; background:rgba(8,24,17,0.92); border:1px solid var(--border); border-radius:8px; padding:6px 10px;"> <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;"> <div class="stat-pill"> <span class="lbl">Funds</span> <span class="val val-money tabular" id="hudFunds">$5,000</span> </div> <div class="stat-pill"> <spanclass="lbl">Kennel</span> <span class="val tabular" id="hudDogs">0 Dogs</span> </div> <buttonclass="btn btn-secondary btn-sm" id="btnResetSave" title="Reset Save">↺ Reset</button> </div> <div id="liveClock" style="font-size:12px; font-weight:800; color:var(--accent-gold); white-space:nowrap;"></div> </div> </div>
   <nav class="main-nav">
     <div class="nav-inner" id="mainNav">
       <button class="nav-btn active" data-tab="kennel">🏠 Kennel <span class="badge-count" id="navCountKennel">0</span></button>
