@@ -8,9 +8,9 @@
   "theme_color": "#0f1d18",
   "icons": [
     {
-      "src": "app_icon.png",
+      "src": "app_icon.jpg",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ]
