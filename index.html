@@ -2249,7 +2249,7 @@
   }
 
   /* ============================================================================
-   * IMAGE-BASED REPLAY (stadium_bg.jpg + runner_sprite.png + rail_lure.png)
+   * IMAGE-BASED REPLAY (stadium_bg.jpg + runner_sprite.jpg + rail_lure.jpg)
    * The side-view replay is drawn ONLY from these three uploaded images.
    * The overhead "Full Track View" keeps the original top-down drawing.
    * ============================================================================ */
@@ -2262,7 +2262,7 @@
     railY: 0.585,        // where the lure rides along the inside white rail
     runnerCssWidth: 150, // runner width in CSS px
     lureCssWidth: 100,   // lure width in CSS px
-    frames: 4            // horizontal frames in runner_sprite.png
+    frames: 4            // horizontal frames in runner_sprite.jpg
   };
   // Official Australian rug colours for the replay (1-8).
   const REPLAY_RUGS = [
@@ -2408,8 +2408,8 @@
       attempt(0);
     };
     load('stadium_bg.jpg', img => { replayArt.bg = img; });
-    load('runner_sprite.png', img => { replayArt.runner = cutoutOuterWhite(img); replayArt.vest = findVests(replayArt.runner, REPLAY_ART.frames); replayArt.tinted = {}; });
-    load('rail_lure.png', img => { replayArt.lure = cutoutOuterWhite(img); });
+    load('runner_sprite.jpg', img => { replayArt.runner = cutoutOuterWhite(img); replayArt.vest = findVests(replayArt.runner, REPLAY_ART.frames); replayArt.tinted = {}; });
+    load('rail_lure.jpg', img => { replayArt.lure = cutoutOuterWhite(img); });
   }
   function replayImagesReady() { return !replayArt.failed && replayArt.loaded >= 3 && replayArt.bg && replayArt.runner && replayArt.lure; }
   loadReplayArt();
