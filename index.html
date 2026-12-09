@@ -2249,13 +2249,13 @@
   }
 
   /* ============================================================================
-   * IMAGE-BASED REPLAY (stadium_bg.png + runner_sprite.png + rail_lure.png)
+   * IMAGE-BASED REPLAY (stadium_bg.jpg + runner_sprite.png + rail_lure.png)
    * The side-view replay is drawn ONLY from these three uploaded images.
    * The overhead "Full Track View" keeps the original top-down drawing.
    * ============================================================================ */
   const replayView = { tod: 'Day' };
 
-  // Tune these if your stadium_bg.png has the sand track / inside rail at different heights (fractions of canvas height).
+  // Tune these if your stadium_bg.jpg has the sand track / inside rail at different heights (fractions of canvas height).
   const REPLAY_ART = {
     trackTop: 0.60,      // far edge of the sand track (lane 1, next to the inside rail)
     trackBottom: 0.92,   // near edge of the sand track (lane 8) - the dogs' feet
@@ -2407,7 +2407,7 @@
       };
       attempt(0);
     };
-    load('stadium_bg.png', img => { replayArt.bg = img; });
+    load('stadium_bg.jpg', img => { replayArt.bg = img; });
     load('runner_sprite.png', img => { replayArt.runner = cutoutOuterWhite(img); replayArt.vest = findVests(replayArt.runner, REPLAY_ART.frames); replayArt.tinted = {}; });
     load('rail_lure.png', img => { replayArt.lure = cutoutOuterWhite(img); });
   }
